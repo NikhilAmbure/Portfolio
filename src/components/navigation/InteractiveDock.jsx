@@ -10,14 +10,14 @@ import {
 const DOCK_ITEMS = [
   {
     id: 'vocly',
-    label: 'Vocly AI',
+    label: 'Vocly',
     type: 'project',
     projectId: 'vocly',
     bg: '#FBCFE8',
     icon: (
       <img
         src="/vocly-glyph.png"
-        alt="Vocly AI"
+        alt="Vocly"
         className="w-[74%] h-[74%] object-contain select-none pointer-events-none drop-shadow-sm"
       />
     ),

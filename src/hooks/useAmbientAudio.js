@@ -1,86 +1,117 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
+import { unlockAudio } from './audioContext';
+
+const AUDIO_SRC = '/audio/ambient.mp3';
 
 /**
- * Generative Ambient Sound Hook (Warm Cmaj9 ambient drone with filter sweep)
+ * Ambient Audio Player Hook
+ * Plays "Background Music For Stress Relief" with smooth fade-in/fade-out
  */
 export function useAmbientAudio() {
   const [isPlaying, setIsPlaying] = useState(false);
-  const ctxRef = useRef(null);
-  const gainRef = useRef(null);
-  const nodesRef = useRef([]);
+  const audioRef = useRef(null);
+  const fadeIntervalRef = useRef(null);
+
+  // Initialize and preload audio element
+  useEffect(() => {
+    const audio = new Audio(AUDIO_SRC);
+    audio.loop = true;
+    audio.preload = 'auto';
+    audio.volume = 0;
+    audioRef.current = audio;
+
+    return () => {
+      if (fadeIntervalRef.current) clearInterval(fadeIntervalRef.current);
+      audio.pause();
+      audio.src = '';
+    };
+  }, []);
+
+  const clearFade = () => {
+    if (fadeIntervalRef.current) {
+      clearInterval(fadeIntervalRef.current);
+      fadeIntervalRef.current = null;
+    }
+  };
+
+  const fadeIn = (targetVol = 0.48, durationMs = 450) => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    clearFade();
+
+    const steps = 18;
+    const stepTime = durationMs / steps;
+    const volIncrement = targetVol / steps;
+    audio.volume = 0;
+
+    fadeIntervalRef.current = setInterval(() => {
+      if (!audioRef.current) return clearFade();
+      const nextVol = Math.min(targetVol, audio.volume + volIncrement);
+      audio.volume = nextVol;
+      if (nextVol >= targetVol) {
+        clearFade();
+      }
+    }, stepTime);
+  };
+
+  const fadeOut = (durationMs = 350, onComplete) => {
+    const audio = audioRef.current;
+    if (!audio) {
+      onComplete?.();
+      return;
+    }
+    clearFade();
+
+    const startVol = audio.volume;
+    const steps = 14;
+    const stepTime = durationMs / steps;
+    const volDecrement = startVol / steps;
+
+    fadeIntervalRef.current = setInterval(() => {
+      if (!audioRef.current) {
+        clearFade();
+        onComplete?.();
+        return;
+      }
+      const nextVol = Math.max(0, audio.volume - volDecrement);
+      audio.volume = nextVol;
+      if (nextVol <= 0) {
+        clearFade();
+        audio.pause();
+        onComplete?.();
+      }
+    }, stepTime);
+  };
 
   const stopAudio = useCallback(() => {
-    try {
-      if (gainRef.current && ctxRef.current) {
-        const now = ctxRef.current.currentTime;
-        gainRef.current.gain.cancelScheduledValues(now);
-        gainRef.current.gain.setTargetAtTime(0.0001, now, 0.25);
-      }
-      setTimeout(() => {
-        nodesRef.current.forEach((n) => {
-          try {
-            n.stop?.();
-            n.disconnect?.();
-          } catch {}
-        });
-        nodesRef.current = [];
-      }, 650);
-    } catch {}
-    setIsPlaying(false);
+    fadeOut(300, () => {
+      setIsPlaying(false);
+    });
   }, []);
 
   const toggleAudio = useCallback(() => {
+    const audio = audioRef.current;
+    if (!audio) return;
+
+    unlockAudio();
+
     if (isPlaying) {
-      stopAudio();
-      return;
-    }
-
-    try {
-      const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      if (!AudioCtx) return;
-      if (!ctxRef.current) {
-        ctxRef.current = new AudioCtx();
-      }
-      const ctx = ctxRef.current;
-      if (ctx.state === 'suspended') {
-        ctx.resume();
-      }
-
-      const masterGain = ctx.createGain();
-      masterGain.gain.setValueAtTime(0.0001, ctx.currentTime);
-      masterGain.gain.setTargetAtTime(0.045, ctx.currentTime, 0.8);
-
-      const filter = ctx.createBiquadFilter();
-      filter.type = 'lowpass';
-      filter.frequency.setValueAtTime(620, ctx.currentTime);
-      filter.connect(masterGain);
-      masterGain.connect(ctx.destination);
-
-      // Warm Cmaj9 ambient drone
-      const freqs = [130.81, 196.0, 246.94, 293.66];
-      const createdNodes = [];
-
-      freqs.forEach((freq, idx) => {
-        const osc = ctx.createOscillator();
-        const oscGain = ctx.createGain();
-        osc.type = idx % 2 === 0 ? 'sine' : 'triangle';
-        osc.frequency.setValueAtTime(freq, ctx.currentTime);
-        osc.detune.setValueAtTime((idx - 1.5) * 4, ctx.currentTime);
-        oscGain.gain.setValueAtTime(idx === 0 ? 0.35 : 0.22, ctx.currentTime);
-        osc.connect(oscGain);
-        oscGain.connect(filter);
-        osc.start();
-        createdNodes.push(osc, oscGain);
+      fadeOut(300, () => {
+        setIsPlaying(false);
       });
+    } else {
+      audio
+        .play()
+        .then(() => {
+          fadeIn(0.48, 500);
+          setIsPlaying(true);
+        })
+        .catch(() => {
+          // Retry on user interaction
+          setIsPlaying(false);
+        });
+    }
+  }, [isPlaying]);
 
-      createdNodes.push(filter, masterGain);
-      nodesRef.current = createdNodes;
-      gainRef.current = masterGain;
-      setIsPlaying(true);
-    } catch {}
-  }, [isPlaying, stopAudio]);
-
-  useEffect(() => () => stopAudio(), [stopAudio]);
-
-  return { isPlaying, toggleAudio };
+  return { isPlaying, toggleAudio, stopAudio };
 }

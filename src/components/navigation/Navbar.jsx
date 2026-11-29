@@ -21,7 +21,7 @@ export function Navbar({ isDark, setIsDark, isPlaying, toggleAudio, activeTab, v
             setIsDark((prev) => !prev);
           }}
           aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-          className={`p-0.5 rounded-full transition cursor-pointer ${
+          className={`p-0.5 rounded-full transition cursor-pointer focus:outline-none focus-visible:ring-1 focus-visible:ring-neutral-400 ${
             isDark
               ? 'text-zinc-400 hover:text-zinc-100'
               : 'text-neutral-600 hover:text-neutral-950'
@@ -45,7 +45,7 @@ export function Navbar({ isDark, setIsDark, isPlaying, toggleAudio, activeTab, v
             toggleAudio();
           }}
           aria-label={isPlaying ? 'Pause ambient sound' : 'Play ambient sound'}
-          className={`relative p-0.5 rounded-full transition cursor-pointer flex items-center justify-center ${
+          className={`relative p-0.5 rounded-full transition cursor-pointer flex items-center justify-center focus:outline-none focus-visible:ring-1 focus-visible:ring-neutral-400 ${
             isPlaying
               ? isDark
                 ? 'text-zinc-100'

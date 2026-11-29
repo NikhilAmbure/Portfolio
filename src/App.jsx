@@ -219,7 +219,7 @@ export default function App() {
               }`}
             >
               <span className="inline-flex items-center justify-center flex-wrap gap-x-2 sm:gap-x-3.5">
-                <span>Full-stack</span>
+                <span>Full Stack</span>
                 <button
                   type="button"
                   onMouseEnter={() => sounds.playHover(3)}
@@ -250,9 +250,9 @@ export default function App() {
                     </span>
                   </span>
                 </button>
-                <span>engineer</span>
+                <span>Engineer</span>
               </span>
-              <span className="block">&amp; AI systems builder</span>
+              <span className="block">&amp; AI Systems Developer</span>
             </h1>
 
             {/* Interactive Dock (4-col app grid on mobile, horizontal dock on sm+) */}

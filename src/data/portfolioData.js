@@ -58,7 +58,7 @@ export const PROJECTS = {
   },
   vocly: {
     id: 'vocly',
-    title: 'Vocly AI',
+    title: 'Vocly',
     badge: 'Under Development',
     tagline:
       'Voice-first AI language learning platform designed for natural, real-time conversations.',
@@ -205,7 +205,7 @@ export const ABOUT_PARAGRAPHS = [
     segments: [
       {
         type: 'text',
-        text: "I'm a Full-Stack Developer & AI Systems Builder focused on building intelligent applications and reliable backend systems.",
+        text: "I'm a Full Stack Engineer & AI Systems Developer focused on building intelligent applications and reliable backend systems.",
       },
     ],
   },
