@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">
+  <!-- Dark ink keycap background -->
+  <rect width="32" height="32" rx="7" fill="#241f1a" />
+  
+  <!-- Subtle drafting grid coordinate lines -->
+  <path d="M4 16h24 M16 4v24" stroke="#3d342c" stroke-width="1" stroke-dasharray="2 2" />
+  
+  <!-- Signature ▚ plotter quadrant blocks -->
+  <rect x="7" y="7" width="8" height="8" rx="1.5" fill="#f6f1e4" />
+  <rect x="17" y="17" width="8" height="8" rx="1.5" fill="#f6f1e4" />
+  <rect x="17" y="7" width="8" height="8" rx="1.5" fill="#2f3b63" opacity="0.75" />
+  
+  <!-- Ribbon red pulse / cadence dot -->
+  <circle cx="11" cy="21" r="2.5" fill="#a3372b" />
+</svg>
+
