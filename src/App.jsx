@@ -12,11 +12,39 @@ import { AboutView } from './components/about/AboutView';
 import { BlogsPage } from './components/content/BlogsPage';
 import { ProjectPage } from './components/content/ProjectPage';
 
+function parseRoute(pathname) {
+  const normalized = pathname.replace(/\/+$/, '') || '/';
+  if (normalized === '/about') {
+    return { view: 'about', activeTab: null };
+  }
+  if (normalized === '/blogs') {
+    return { view: 'home', activeTab: { type: 'blogs', id: 'blogs' } };
+  }
+  if (normalized.startsWith('/projects/')) {
+    const projectId = decodeURIComponent(normalized.slice('/projects/'.length));
+    if (PROJECTS[projectId]) {
+      return {
+        view: 'home',
+        activeTab: { type: 'project', id: projectId, projectId },
+      };
+    }
+  }
+  return { view: 'home', activeTab: null };
+}
+
+function buildPath(view, activeTab) {
+  if (activeTab) {
+    return activeTab.type === 'blogs' ? '/blogs' : `/projects/${activeTab.projectId}`;
+  }
+  return view === 'about' ? '/about' : '/';
+}
+
 export default function App() {
+  const [initialRoute] = useState(() => parseRoute(window.location.pathname));
   const [isDark, setIsDark] = useState(false);
-  const [view, setView] = useState('home'); // 'home' | 'about'
-  const [activeTab, setActiveTab] = useState(null); // null | { type: 'blogs' | 'project', projectId?, id }
-  const [tabVisible, setTabVisible] = useState(false);
+  const [view, setView] = useState(initialRoute.view); // 'home' | 'about'
+  const [activeTab, setActiveTab] = useState(initialRoute.activeTab); // null | { type: 'blogs' | 'project', projectId?, id }
+  const [tabVisible, setTabVisible] = useState(Boolean(initialRoute.activeTab));
 
   // Non-repeating skill sticker shower state
   const [stickersActive, setStickersActive] = useState(false);
@@ -55,9 +83,33 @@ export default function App() {
     }
   }, [showToast, sounds]);
 
+  const activeTabRef = useRef(activeTab);
+  activeTabRef.current = activeTab;
+
+  const animateCloseTab = useCallback(
+    (nextView) => {
+      sounds.playPageClose();
+      setTabVisible(false);
+      if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = setTimeout(() => {
+        setActiveTab(null);
+        if (nextView) setView(nextView);
+      }, 240);
+    },
+    [sounds]
+  );
+
   const openTabPage = useCallback(
     (tabConfig) => {
       if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
+      const nextPath = buildPath(view, tabConfig);
+      if (window.location.pathname !== nextPath) {
+        window.history.pushState(
+          { view, activeTab: tabConfig, inApp: true },
+          '',
+          nextPath
+        );
+      }
       sounds.playPageOpen();
       setStickersActive(false);
       setActiveTab(tabConfig);
@@ -65,18 +117,65 @@ export default function App() {
         setTabVisible(true);
       });
     },
-    [sounds]
+    [sounds, view]
   );
 
   const closeTabPage = useCallback(() => {
     if (!activeTab) return;
-    sounds.playPageClose();
-    setTabVisible(false);
-    if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
-    closeTimerRef.current = setTimeout(() => {
-      setActiveTab(null);
-    }, 240);
-  }, [activeTab, sounds]);
+    if (window.history.state?.inApp) {
+      window.history.back();
+      return;
+    }
+    const nextPath = buildPath(view, null);
+    window.history.pushState({ view, activeTab: null, inApp: true }, '', nextPath);
+    animateCloseTab();
+  }, [activeTab, animateCloseTab, view]);
+
+  // Sync initial history state & handle browser/device back/forward navigation
+  useEffect(() => {
+    const canonicalPath = buildPath(initialRoute.view, initialRoute.activeTab);
+    window.history.replaceState(
+      {
+        view: initialRoute.view,
+        activeTab: initialRoute.activeTab,
+        inApp: Boolean(window.history.state?.inApp),
+      },
+      '',
+      canonicalPath
+    );
+
+    const onPopState = (e) => {
+      const nextState = e.state?.view
+        ? { view: e.state.view, activeTab: e.state.activeTab ?? null }
+        : parseRoute(window.location.pathname);
+
+      if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
+
+      if (nextState.activeTab) {
+        sounds.playPageOpen();
+        setStickersActive(false);
+        setView(nextState.view);
+        setActiveTab(nextState.activeTab);
+        requestAnimationFrame(() => {
+          setTabVisible(true);
+        });
+      } else if (activeTabRef.current) {
+        animateCloseTab(nextState.view);
+      } else {
+        sounds.playClick();
+        setStickersActive(false);
+        setView(nextState.view);
+      }
+    };
+
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, [animateCloseTab, initialRoute, sounds]);
+
+  // Reset scroll to top when switching views or opening/closing tabs
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [activeTab, view]);
 
   // Close active tab page on Escape key
   useEffect(() => {
@@ -135,7 +234,13 @@ export default function App() {
     } else {
       sounds.playClick();
       setStickersActive(false);
-      setView((prev) => (prev === 'home' ? 'about' : 'home'));
+      const nextView = view === 'home' ? 'about' : 'home';
+      window.history.pushState(
+        { view: nextView, activeTab: null, inApp: true },
+        '',
+        buildPath(nextView, null)
+      );
+      setView(nextView);
     }
   };
 

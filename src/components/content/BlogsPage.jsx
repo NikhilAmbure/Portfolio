@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { BLOG_POSTS } from '../../data/portfolioData';
 
 /**
@@ -6,6 +6,10 @@ import { BLOG_POSTS } from '../../data/portfolioData';
  */
 export function BlogsPage({ isDark, onClose, sounds }) {
   const [selectedPost, setSelectedPost] = useState(null);
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [selectedPost]);
 
   if (selectedPost) {
     return (
