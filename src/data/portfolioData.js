@@ -68,7 +68,7 @@ export const PROJECTS = {
       'Focused on low-latency conversations, instant voice interruption, pronunciation feedback, and personalized language practice.',
     ],
     stack: ['Python', 'Django', 'React', 'LangChain', 'LiveKit', 'WebSockets', 'Redis', 'OpenAI'],
-    url: 'https://vocly-xi.vercel.app/',
+    url: 'https://vocly.in/',
   },
   researchassistant: {
     id: 'researchassistant',
